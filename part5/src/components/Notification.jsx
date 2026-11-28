@@ -1,6 +1,5 @@
 import PropTypes from 'prop-types'
 
-
 const Notification = ({ message, type = 'success' }) => {
   if (message === null) {
     return null
