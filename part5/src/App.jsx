@@ -1,4 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import Blog from './components/Blog'
+import BlogForm from './components/BlogForm'
+import Notification from './components/Notification'
+import Togglable from './components/Togglable'
 import blogService from './services/blogs'
 import loginService from './services/login'
 
@@ -9,6 +13,9 @@ const App = () => {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [user, setUser] = useState(null)
+  const [notification, setNotification] = useState({ message: null })
+  const blogFormRef = useRef()
+  const timeoutRef = useRef()
 
   useEffect(() => {
     const loggedUserJSON = window.localStorage.getItem(STORAGE_KEY)
@@ -25,6 +32,14 @@ const App = () => {
     }
   }, [user])
 
+  const notify = (message, type = 'success') => {
+    clearTimeout(timeoutRef.current)
+    setNotification({ message, type })
+    timeoutRef.current = setTimeout(() => setNotification({ message: null }), 5000)
+  }
+
+  const errorMessage = (error, fallback) => error.response?.data?.error || fallback
+
   const handleLogin = async (event) => {
     event.preventDefault()
     try {
@@ -34,8 +49,9 @@ const App = () => {
       setUser(loggedUser)
       setUsername('')
       setPassword('')
-    } catch {
-      alert('wrong username or password')
+      notify(`welcome ${loggedUser.name}`)
+    } catch (error) {
+      notify(errorMessage(error, 'wrong username or password'), 'error')
     }
   }
 
@@ -46,10 +62,47 @@ const App = () => {
     setBlogs([])
   }
 
+  const createBlog = async (blogObject) => {
+    try {
+      const returnedBlog = await blogService.create(blogObject)
+      blogFormRef.current.toggleVisibility()
+      setBlogs(blogs.concat(returnedBlog))
+      notify(`a new blog ${returnedBlog.title} by ${returnedBlog.author} added`)
+    } catch (error) {
+      notify(errorMessage(error, 'failed to create blog'), 'error')
+    }
+  }
+
+  const likeBlog = async (blog) => {
+    try {
+      const returnedBlog = await blogService.update(blog.id, {
+        ...blog,
+        likes: blog.likes + 1,
+      })
+      setBlogs(blogs.map((b) => (b.id === blog.id ? returnedBlog : b)))
+    } catch (error) {
+      notify(errorMessage(error, 'failed to like blog'), 'error')
+    }
+  }
+
+  const deleteBlog = async (blog) => {
+    if (!window.confirm(`Remove blog ${blog.title} by ${blog.author}?`)) {
+      return
+    }
+    try {
+      await blogService.remove(blog.id)
+      setBlogs(blogs.filter((b) => b.id !== blog.id))
+      notify(`blog ${blog.title} removed`)
+    } catch (error) {
+      notify(errorMessage(error, 'failed to remove blog'), 'error')
+    }
+  }
+
   if (user === null) {
     return (
       <div>
         <h2>log in to application</h2>
+        <Notification message={notification.message} type={notification.type} />
         <form onSubmit={handleLogin}>
           <div>
             <label>
@@ -79,17 +132,27 @@ const App = () => {
     )
   }
 
+  const sortedBlogs = [...blogs].sort((a, b) => b.likes - a.likes)
+
   return (
     <div>
       <h2>blogs</h2>
+      <Notification message={notification.message} type={notification.type} />
       <p>
         {user.name} ({user.username}) logged in{' '}
         <button onClick={handleLogout}>logout</button>
       </p>
-      {blogs.map((blog) => (
-        <div key={blog.id}>
-          {blog.title} by {blog.author}
-        </div>
+      <Togglable buttonLabel="create new blog" ref={blogFormRef}>
+        <BlogForm createBlog={createBlog} />
+      </Togglable>
+      {sortedBlogs.map((blog) => (
+        <Blog
+          key={blog.id}
+          blog={blog}
+          handleLike={likeBlog}
+          handleDelete={deleteBlog}
+          canDelete={blog.user?.username === user.username}
+        />
       ))}
     </div>
   )
