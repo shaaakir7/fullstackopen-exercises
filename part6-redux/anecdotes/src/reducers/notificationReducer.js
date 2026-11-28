@@ -1,19 +1,28 @@
-const notificationReducer = (state = null, action) => {
-  switch (action.type) {
-    case 'NOTIFY':
-      return action.payload
-    case 'CLEAR':
-      return null
-    default:
-      return state
-  }
-}
+import { createSlice } from '@reduxjs/toolkit'
 
-export const setNotification = (message) => ({
-  type: 'NOTIFY',
-  payload: message,
+const notificationSlice = createSlice({
+  name: 'notification',
+  initialState: null,
+  reducers: {
+    setNotification(state, action) {
+      return action.payload
+    },
+    clearNotification() {
+      return null
+    },
+  },
 })
 
-export const clearNotification = () => ({ type: 'CLEAR' })
+export const { setNotification, clearNotification } = notificationSlice.actions
 
-export default notificationReducer
+let timeoutId = null
+
+// Shows a message and clears it after the given number of seconds. A newer
+// notification restarts the timer instead of being cut short by an old one.
+export const notify = (message, seconds = 5) => (dispatch) => {
+  dispatch(setNotification(message))
+  clearTimeout(timeoutId)
+  timeoutId = setTimeout(() => dispatch(clearNotification()), seconds * 1000)
+}
+
+export default notificationSlice.reducer
