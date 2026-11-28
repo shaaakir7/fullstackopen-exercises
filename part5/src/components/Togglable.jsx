@@ -1,4 +1,5 @@
 import { useState, useImperativeHandle } from 'react'
+import PropTypes from 'prop-types'
 
 const Togglable = ({ buttonLabel, children, ref }) => {
   const [visible, setVisible] = useState(false)
@@ -21,6 +22,12 @@ const Togglable = ({ buttonLabel, children, ref }) => {
       <button onClick={toggleVisibility}>cancel</button>
     </div>
   )
+}
+
+Togglable.propTypes = {
+  buttonLabel: PropTypes.string.isRequired,
+  children: PropTypes.node,
+  ref: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
 }
 
 export default Togglable
