@@ -5,11 +5,11 @@ import { notify } from '../reducers/notificationReducer'
 const AnecdoteForm = () => {
   const dispatch = useDispatch()
 
-  const addAnecdote = (event) => {
+  const addAnecdote = async (event) => {
     event.preventDefault()
     const content = event.target.anecdote.value
     event.target.reset()
-    dispatch(createAnecdote(content))
+    await dispatch(createAnecdote(content)).unwrap()
     dispatch(notify(`you created '${content}'`, 5))
   }
 

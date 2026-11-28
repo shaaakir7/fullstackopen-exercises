@@ -11,8 +11,8 @@ const AnecdoteList = () => {
     a.content.toLowerCase().includes(filter.toLowerCase())
   )
 
-  const vote = (anecdote) => {
-    dispatch(voteAnecdote(anecdote.id))
+  const vote = async (anecdote) => {
+    await dispatch(voteAnecdote(anecdote)).unwrap()
     dispatch(notify(`you voted '${anecdote.content}'`, 5))
   }
 
